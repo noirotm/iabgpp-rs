@@ -1,4 +1,6 @@
-use crate::sections::us_common::{Consent, MspaMode, Notice, OptOut};
+use crate::sections::us_common::{
+    Consent, MspaMode, Notice, OptOut, parse_mspa_covered_transaction,
+};
 use iab_gpp_derive::{FromBitStream, GPPSection};
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
@@ -18,6 +20,7 @@ pub struct UsMd {
 #[non_exhaustive]
 pub struct Core {
     pub mspa_version: u8,
+    #[gpp(parse_with = parse_mspa_covered_transaction)]
     pub mspa_covered_transaction: bool,
     pub mspa_mode: MspaMode,
     pub processing_notice: Notice,
@@ -26,4 +29,17 @@ pub struct Core {
     pub sale_opt_out: OptOut,
     pub targeted_advertising_opt_out: OptOut,
     pub additional_data_processing_consent: Consent,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sections::SectionDecodeError;
+    use std::str::FromStr;
+    use test_case::test_case;
+
+    #[test_case("YBAA.AAAA" => matches SectionDecodeError::InvalidFieldValue { .. } ; "invalid mspa covered transaction")]
+    fn error(s: &str) -> SectionDecodeError {
+        UsMd::from_str(s).unwrap_err()
+    }
 }

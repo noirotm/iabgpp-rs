@@ -1,0 +1,22 @@
+{
+  "gpp_string": "DBABSYA~bBAA.AQAA",
+  "expected_sections": [
+    {
+      "UsRi": {
+        "core": {
+          "additional_data_processing_consent": "NotApplicable",
+          "known_child_sensitive_data_consents": "NotApplicable",
+          "mspa_covered_transaction": true,
+          "mspa_mode": "NotApplicable",
+          "mspa_version": 0,
+          "processing_notice": "NotApplicable",
+          "sale_opt_out": "NotApplicable",
+          "sale_opt_out_notice": "NotApplicable",
+          "targeted_advertising_opt_out": "NotApplicable",
+          "targeted_advertising_opt_out_notice": "NotApplicable"
+        },
+        "sensitive_data_consents": null
+      }
+    }
+  ]
+}

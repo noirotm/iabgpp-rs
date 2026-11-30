@@ -1,0 +1,21 @@
+{
+  "gpp_string": "DBABEYA~YBABYA.BVVU.YA",
+  "expected_sections": [
+    {
+      "UsMd": {
+        "core": {
+          "additional_data_processing_consent": "NoConsent",
+          "mspa_covered_transaction": true,
+          "mspa_mode": "OptOutOption",
+          "mspa_version": 1,
+          "processing_notice": "Provided",
+          "sale_opt_out": "OptedOut",
+          "sale_opt_out_notice": "Provided",
+          "targeted_advertising_opt_out": "OptedOut",
+          "targeted_advertising_opt_out_notice": "Provided"
+        },
+        "gpc": true
+      }
+    }
+  ]
+}
