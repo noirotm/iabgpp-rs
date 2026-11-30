@@ -340,17 +340,12 @@ where
         let mut output = r.parse()?;
 
         // parse each optional segment and fill the output
+        // The type of each sub-section is given by the header, sub-sections do not
+        // necessarily contain their own type (some do, such as GPC sub-sections,
+        // in which case the sub-section parser is responsible for checking it).
         let mut segments = BTreeSet::new();
-        for (s, &id) in sections_iter.zip(sub_sections.iter()) {
+        for (s, &sub_section_id) in sections_iter.zip(sub_sections.iter()) {
             let mut r = base64_bit_reader(s.as_bytes());
-
-            let sub_section_id = r.read_unsigned::<2, u8>()?;
-            if sub_section_id != id {
-                return Err(SectionDecodeError::SubSectionMismatch {
-                    expected: id,
-                    found: sub_section_id,
-                });
-            }
 
             T::parse_optional_sub_section(sub_section_id, &mut r, &mut output)?;
 

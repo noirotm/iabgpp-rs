@@ -1,0 +1,31 @@
+{
+  "gpp_string": "DBABUYA~ZBABYA.BVVV.kkk",
+  "expected_sections": [
+    {
+      "UsIn": {
+        "core": {
+          "additional_data_processing_consent": "NoConsent",
+          "known_child_sensitive_data_consents": "NoConsent",
+          "mspa_covered_transaction": true,
+          "mspa_mode": "OptOutOption",
+          "mspa_version": 1,
+          "processing_notice": "Provided",
+          "sale_opt_out": "OptedOut",
+          "sale_opt_out_notice": "Provided",
+          "targeted_advertising_opt_out": "OptedOut",
+          "targeted_advertising_opt_out_notice": "Provided"
+        },
+        "sensitive_data_consents": {
+          "biometric_unique_identification": "Consent",
+          "citizenship_or_immigration_status": "NoConsent",
+          "genetic_unique_identification": "NotApplicable",
+          "health_data": "NotApplicable",
+          "precise_geolocation_data": "NoConsent",
+          "racial_or_ethnic_origin": "Consent",
+          "religious_beliefs": "NoConsent",
+          "sexual_orientation": "Consent"
+        }
+      }
+    }
+  ]
+}

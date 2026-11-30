@@ -51,6 +51,24 @@ pub enum MspaMode {
     ServiceProvider = 2,
 }
 
+/// Parses a GPC sub-section for header-based US sections (e.g. Maryland).
+///
+/// Unlike other optional sub-sections of these sections, the GPC sub-section
+/// starts with its own `SubsectionType` field, which must match the GPC type (1).
+pub(crate) fn parse_gpc_sub_section<R: BitRead + ?Sized>(
+    r: &mut R,
+) -> Result<bool, SectionDecodeError> {
+    const GPC_SUB_SECTION_TYPE: u8 = 1;
+    let sub_section_type = r.read_unsigned::<2, u8>()?;
+    if sub_section_type != GPC_SUB_SECTION_TYPE {
+        return Err(SectionDecodeError::SubSectionMismatch {
+            expected: GPC_SUB_SECTION_TYPE,
+            found: sub_section_type,
+        });
+    }
+    Ok(r.read_bit()?)
+}
+
 pub(crate) fn parse_mspa_covered_transaction<R: BitRead + ?Sized>(
     r: &mut R,
 ) -> Result<bool, SectionDecodeError> {

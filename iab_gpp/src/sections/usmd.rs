@@ -1,5 +1,5 @@
 use crate::sections::us_common::{
-    Consent, MspaMode, Notice, OptOut, parse_mspa_covered_transaction,
+    Consent, MspaMode, Notice, OptOut, parse_gpc_sub_section, parse_mspa_covered_transaction,
 };
 use iab_gpp_derive::{FromBitStream, GPPSection};
 #[cfg(feature = "serde")]
@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 #[gpp(with_header)]
 pub struct UsMd {
     pub core: Core,
-    #[gpp(optional_segment_type = 1)]
+    #[gpp(optional_segment_type = 1, parse_with = parse_gpc_sub_section)]
     pub gpc: Option<bool>,
 }
 
@@ -39,6 +39,7 @@ mod tests {
     use test_case::test_case;
 
     #[test_case("YBAA.AAAA" => matches SectionDecodeError::InvalidFieldValue { .. } ; "invalid mspa covered transaction")]
+    #[test_case("YBABYA.BVVU.oA" => matches SectionDecodeError::SubSectionMismatch { expected: 1, found: 2 } ; "invalid gpc subsection type")]
     fn error(s: &str) -> SectionDecodeError {
         UsMd::from_str(s).unwrap_err()
     }
