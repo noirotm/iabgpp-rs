@@ -1,4 +1,6 @@
-use crate::sections::us_common::{Consent, MspaMode, Notice, OptOut};
+use crate::sections::us_common::{
+    Consent, MspaMode, Notice, OptOut, parse_mspa_covered_transaction,
+};
 use iab_gpp_derive::{FromBitStream, GPPSection};
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
@@ -18,6 +20,7 @@ pub struct UsKy {
 #[non_exhaustive]
 pub struct Core {
     pub mspa_version: u8,
+    #[gpp(parse_with = parse_mspa_covered_transaction)]
     pub mspa_covered_transaction: bool,
     pub mspa_mode: MspaMode,
     pub processing_notice: Notice,

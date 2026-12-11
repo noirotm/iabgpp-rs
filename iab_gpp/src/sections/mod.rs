@@ -319,49 +319,77 @@ where
     T: OptionalSubSectionParser,
 {
     fn parse_segmented_str(&self) -> Result<T, SectionDecodeError> {
-        let mut sections_iter = self.split('.');
-
-        // first comes the header
-        let header = sections_iter
-            .next()
-            .ok_or_else(|| SectionDecodeError::UnexpectedEndOfString(self.to_string()))?;
-
-        let mut r = base64_bit_reader(header.as_bytes());
-        let _section_id = r.read_unsigned::<6, u8>()?; // not used at the time, as we don't have a reference to our own ID
-        let _version = r.read_unsigned::<6, u8>()?; // not used at the time, will be improved to handle multiple versions
-        let sub_sections = r.read_fibonacci_range::<u8>()?;
-
-        // first mandatory section is the core segment
-        let core = sections_iter
-            .next()
-            .ok_or_else(|| SectionDecodeError::UnexpectedEndOfString(self.to_string()))?;
-
-        let mut r = base64_bit_reader(core.as_bytes());
-        let mut output = r.parse()?;
-
-        // parse each optional segment and fill the output
-        let mut segments = BTreeSet::new();
-        for (s, &id) in sections_iter.zip(sub_sections.iter()) {
-            let mut r = base64_bit_reader(s.as_bytes());
-
-            let sub_section_id = r.read_unsigned::<2, u8>()?;
-            if sub_section_id != id {
-                return Err(SectionDecodeError::SubSectionMismatch {
-                    expected: id,
-                    found: sub_section_id,
-                });
-            }
-
-            T::parse_optional_sub_section(sub_section_id, &mut r, &mut output)?;
-
-            // already present, duplicate segments is an error
-            if !segments.insert(sub_section_id) {
-                return Err(SectionDecodeError::DuplicateSegmentType {
-                    segment_type: sub_section_id,
-                });
-            }
+        let mut segments = self.split('.');
+        let first = segments.next().unwrap_or_default();
+        // Both the state header (ID, version and range count) and the core
+        // require at least four sextets. The reader pads its final byte.
+        if first.len() < 4 {
+            return Err(SectionDecodeError::UnexpectedEndOfString(first.to_owned()));
         }
+        let mut r = base64_bit_reader(first.as_bytes());
+        let id = r.read_unsigned::<6, u8>()?;
 
+        // iabgpp-es emits a four-character core first, with MSPA
+        // version 0 or 1 and one positional optional subsection.
+        let core_first = first.len() == 4 && matches!(id, 0 | 1);
+        let (core, sub_sections) = if core_first {
+            let mut ids = BTreeSet::new();
+            if segments.clone().next().is_some() {
+                ids.insert(1);
+            }
+            (first, ids)
+        } else {
+            if id != T::ID as u8 {
+                return Err(SectionDecodeError::InvalidFieldValue {
+                    expected: (T::ID as u8).to_string(),
+                    found: id.to_string(),
+                });
+            }
+            let version = r.read_unsigned::<6, u8>()?;
+            if version != 1 {
+                return Err(SectionDecodeError::InvalidSectionVersion {
+                    expected: 1,
+                    found: version,
+                });
+            }
+            let ids = r.read_fibonacci_range::<u8>()?;
+            let core = segments
+                .next()
+                .ok_or_else(|| SectionDecodeError::UnexpectedEndOfString(self.to_owned()))?;
+            (core, ids)
+        };
+
+        if core.len() != 4 {
+            return Err(SectionDecodeError::InvalidFieldValue {
+                expected: "four base64url characters for the state core".into(),
+                found: core.len().to_string(),
+            });
+        }
+        let mut output = base64_bit_reader(core.as_bytes()).parse()?;
+        let count = segments.clone().count();
+        if count != sub_sections.len() {
+            return Err(SectionDecodeError::InvalidFieldValue {
+                expected: format!("{} optional subsections", sub_sections.len()),
+                found: count.to_string(),
+            });
+        }
+        for (s, id) in segments.zip(sub_sections) {
+            // Maryland carries three GPC bits. The other states carry eight
+            // two-bit consents without an in-band subsection ID. Check before
+            // opening the bit reader, which zero-pads a partial final byte.
+            let (min_chars, es_chars) = match T::ID {
+                SectionId::UsMd => (1, 2),
+                _ => (3, 3),
+            };
+            if s.len() < min_chars || (core_first && s.len() != es_chars) {
+                return Err(SectionDecodeError::InvalidFieldValue {
+                    expected: format!("a complete {} subsection", T::ID),
+                    found: format!("{} base64url characters", s.len()),
+                });
+            }
+            let mut r = base64_bit_reader(s.as_bytes());
+            T::parse_optional_sub_section(id, &mut r, &mut output)?;
+        }
         Ok(output)
     }
 }
@@ -371,7 +399,7 @@ where
 /// This trait is used for the new style of GPP sections introduced for US States starting with
 /// Maryland.
 pub(crate) trait OptionalSubSectionParser:
-    FromBitStream<Error = SectionDecodeError> + Sized
+    DecodableSection + FromBitStream<Error = SectionDecodeError> + Sized
 {
     fn parse_optional_sub_section<R: BitRead>(
         segment_type: u8,
