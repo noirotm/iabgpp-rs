@@ -158,3 +158,23 @@ fn rejects_incomplete_or_inconsistent_subsections() {
         assert!(section.parse::<UsIn>().is_err(), "{section}");
     }
 }
+
+#[test]
+fn state_padding_matches_both_reference_and_sextet_encodings() {
+    for section in ["YBABY.AgCQ.Y", "YBABYA.AgCQ.YA"] {
+        assert_eq!(section.parse::<UsMd>().unwrap().gpc, Some(true));
+    }
+    for section in [
+        "YBAAA.AQCA",     // surplus header sextet
+        "YBABZ.AgCQ.Y",   // nonzero header padding
+        "YBAA.AQCB",      // nonzero Maryland core padding
+        "YBABY.AgCQ.Z",   // nonzero GPC padding
+        "YBABY.AgCQ.YAA", // surplus GPC sextet
+        "BgCQ.YB",        // nonzero core-first GPC padding
+    ] {
+        assert!(section.parse::<UsMd>().is_err(), "{section}");
+    }
+    for section in ["ZBABYA.AgCU.khl", "ZBABYA.AgCU.khkA"] {
+        assert!(section.parse::<UsIn>().is_err(), "{section}");
+    }
+}

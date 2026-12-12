@@ -19,7 +19,7 @@
 //! section types are marked with the `#[non_exhaustive]` attribute to preserve minor version
 //! compatibility.
 //!
-use crate::core::{DataRead, base64_bit_reader};
+use crate::core::base64_bit_reader;
 use crate::sections::tcfcav1::TcfCaV1;
 use crate::sections::tcfeuv1::TcfEuV1;
 use crate::sections::tcfeuv2::TcfEuV2;
@@ -321,23 +321,13 @@ where
     fn parse_segmented_str(&self) -> Result<T, SectionDecodeError> {
         let mut segments = self.split('.');
         let first = segments.next().unwrap_or_default();
-        // Both the state header (ID, version and range count) and the core
-        // require at least four sextets. The reader pads its final byte.
-        if first.len() < 4 {
-            return Err(SectionDecodeError::UnexpectedEndOfString(first.to_owned()));
-        }
         let mut r = base64_bit_reader(first.as_bytes());
         let id = r.read_unsigned::<6, u8>()?;
 
-        // iabgpp-es emits a four-character core first, with MSPA
-        // version 0 or 1 and one positional optional subsection.
-        let core_first = first.len() == 4 && matches!(id, 0 | 1);
-        let (core, sub_sections) = if core_first {
-            let mut ids = BTreeSet::new();
-            if segments.clone().next().is_some() {
-                ids.insert(1);
-            }
-            (first, ids)
+        // iabgpp-es emits the core first, with MSPA version 0 or 1.
+        // The state-header format starts with the registered section ID.
+        let (core, has_optional) = if first.len() == 4 && matches!(id, 0 | 1) {
+            (first, segments.clone().next().is_some())
         } else {
             if id != T::ID as u8 {
                 return Err(SectionDecodeError::InvalidFieldValue {
@@ -352,46 +342,70 @@ where
                     found: version,
                 });
             }
-            let ids = r.read_fibonacci_range::<u8>()?;
+            // These v1 sections define a single optional subsection (ID 1).
+            // A singleton Fibonacci range encodes it as flag 0, then 11.
+            let count = r.read_unsigned::<12, u16>()?;
+            let header_bits = match count {
+                0 => 24,
+                1 if r.read_unsigned::<3, u8>()? == 0b011 => 27,
+                _ => {
+                    return Err(SectionDecodeError::InvalidFieldValue {
+                        expected: "an empty subsection list or subsection 1".into(),
+                        found: first.to_owned(),
+                    });
+                }
+            };
+            check_state_padding(&mut r, first.len(), header_bits)?;
             let core = segments
                 .next()
                 .ok_or_else(|| SectionDecodeError::UnexpectedEndOfString(self.to_owned()))?;
-            (core, ids)
+            (core, count == 1)
         };
 
-        if core.len() != 4 {
+        let maryland = T::ID == SectionId::UsMd;
+        let mut r = base64_bit_reader(core.as_bytes());
+        let mut output = r.parse()?;
+        check_state_padding(&mut r, core.len(), if maryland { 22 } else { 24 })?;
+
+        if segments.clone().count() != usize::from(has_optional) {
             return Err(SectionDecodeError::InvalidFieldValue {
-                expected: "four base64url characters for the state core".into(),
-                found: core.len().to_string(),
+                expected: format!("{} optional subsections", usize::from(has_optional)),
+                found: segments.count().to_string(),
             });
         }
-        let mut output = base64_bit_reader(core.as_bytes()).parse()?;
-        let count = segments.clone().count();
-        if count != sub_sections.len() {
-            return Err(SectionDecodeError::InvalidFieldValue {
-                expected: format!("{} optional subsections", sub_sections.len()),
-                found: count.to_string(),
-            });
-        }
-        for (s, id) in segments.zip(sub_sections) {
-            // Maryland carries three GPC bits. The other states carry eight
-            // two-bit consents without an in-band subsection ID. Check before
-            // opening the bit reader, which zero-pads a partial final byte.
-            let (min_chars, es_chars) = match T::ID {
-                SectionId::UsMd => (1, 2),
-                _ => (3, 3),
-            };
-            if s.len() < min_chars || (core_first && s.len() != es_chars) {
-                return Err(SectionDecodeError::InvalidFieldValue {
-                    expected: format!("a complete {} subsection", T::ID),
-                    found: format!("{} base64url characters", s.len()),
-                });
-            }
+        if let Some(s) = segments.next() {
             let mut r = base64_bit_reader(s.as_bytes());
-            T::parse_optional_sub_section(id, &mut r, &mut output)?;
+            T::parse_optional_sub_section(1, &mut r, &mut output)?;
+            check_state_padding(&mut r, s.len(), if maryland { 3 } else { 16 })?;
         }
         Ok(output)
     }
+}
+
+// The GPP encoding pads to a sextet. The IAB reference libraries first
+// pad to a byte and then to a sextet. In both forms every padding bit is zero.
+fn check_state_padding<R: BitRead>(
+    r: &mut R,
+    chars: usize,
+    data_bits: usize,
+) -> Result<(), SectionDecodeError> {
+    let sextets = data_bits.div_ceil(6);
+    let byte_padded = (data_bits.div_ceil(8) * 8).div_ceil(6);
+    if chars != sextets && chars != byte_padded {
+        return Err(SectionDecodeError::InvalidFieldValue {
+            expected: format!("a {data_bits}-bit state segment"),
+            found: format!("{chars} base64url characters"),
+        });
+    }
+    for _ in data_bits..(chars * 6) {
+        if r.read_bit()? {
+            return Err(SectionDecodeError::InvalidFieldValue {
+                expected: "zero padding".into(),
+                found: "nonzero padding bit".into(),
+            });
+        }
+    }
+    Ok(())
 }
 
 /// A trait representing an operation to parse optional sub-sections for a Base64-URL encoded
