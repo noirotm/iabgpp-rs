@@ -19,7 +19,7 @@
 //! section types are marked with the `#[non_exhaustive]` attribute to preserve minor version
 //! compatibility.
 //!
-use crate::core::{DataRead, base64_bit_reader};
+use crate::core::base64_bit_reader;
 use crate::sections::tcfcav1::TcfCaV1;
 use crate::sections::tcfeuv1::TcfEuV1;
 use crate::sections::tcfeuv2::TcfEuV2;
@@ -319,51 +319,93 @@ where
     T: OptionalSubSectionParser,
 {
     fn parse_segmented_str(&self) -> Result<T, SectionDecodeError> {
-        let mut sections_iter = self.split('.');
+        let mut segments = self.split('.');
+        let first = segments.next().unwrap_or_default();
+        let mut r = base64_bit_reader(first.as_bytes());
+        let id = r.read_unsigned::<6, u8>()?;
 
-        // first comes the header
-        let header = sections_iter
-            .next()
-            .ok_or_else(|| SectionDecodeError::UnexpectedEndOfString(self.to_string()))?;
+        // iabgpp-es emits the core first, with MSPA version 0 or 1.
+        // The state-header format starts with the registered section ID.
+        let (core, has_optional) = if first.len() == 4 && matches!(id, 0 | 1) {
+            (first, segments.clone().next().is_some())
+        } else {
+            if id != T::ID as u8 {
+                return Err(SectionDecodeError::InvalidFieldValue {
+                    expected: (T::ID as u8).to_string(),
+                    found: id.to_string(),
+                });
+            }
+            let version = r.read_unsigned::<6, u8>()?;
+            if version != 1 {
+                return Err(SectionDecodeError::InvalidSectionVersion {
+                    expected: 1,
+                    found: version,
+                });
+            }
+            // These v1 sections define a single optional subsection (ID 1).
+            // A singleton Fibonacci range encodes it as flag 0, then 11.
+            let count = r.read_unsigned::<12, u16>()?;
+            let header_bits = match count {
+                0 => 24,
+                1 if r.read_unsigned::<3, u8>()? == 0b011 => 27,
+                _ => {
+                    return Err(SectionDecodeError::InvalidFieldValue {
+                        expected: "an empty subsection list or subsection 1".into(),
+                        found: first.to_owned(),
+                    });
+                }
+            };
+            check_state_padding(&mut r, first.len(), header_bits)?;
+            let core = segments
+                .next()
+                .ok_or_else(|| SectionDecodeError::UnexpectedEndOfString(self.to_owned()))?;
+            (core, count == 1)
+        };
 
-        let mut r = base64_bit_reader(header.as_bytes());
-        let _section_id = r.read_unsigned::<6, u8>()?; // not used at the time, as we don't have a reference to our own ID
-        let _version = r.read_unsigned::<6, u8>()?; // not used at the time, will be improved to handle multiple versions
-        let sub_sections = r.read_fibonacci_range::<u8>()?;
-
-        // first mandatory section is the core segment
-        let core = sections_iter
-            .next()
-            .ok_or_else(|| SectionDecodeError::UnexpectedEndOfString(self.to_string()))?;
-
+        let maryland = T::ID == SectionId::UsMd;
         let mut r = base64_bit_reader(core.as_bytes());
         let mut output = r.parse()?;
+        check_state_padding(&mut r, core.len(), if maryland { 22 } else { 24 })?;
 
-        // parse each optional segment and fill the output
-        let mut segments = BTreeSet::new();
-        for (s, &id) in sections_iter.zip(sub_sections.iter()) {
-            let mut r = base64_bit_reader(s.as_bytes());
-
-            let sub_section_id = r.read_unsigned::<2, u8>()?;
-            if sub_section_id != id {
-                return Err(SectionDecodeError::SubSectionMismatch {
-                    expected: id,
-                    found: sub_section_id,
-                });
-            }
-
-            T::parse_optional_sub_section(sub_section_id, &mut r, &mut output)?;
-
-            // already present, duplicate segments is an error
-            if !segments.insert(sub_section_id) {
-                return Err(SectionDecodeError::DuplicateSegmentType {
-                    segment_type: sub_section_id,
-                });
-            }
+        if segments.clone().count() != usize::from(has_optional) {
+            return Err(SectionDecodeError::InvalidFieldValue {
+                expected: format!("{} optional subsections", usize::from(has_optional)),
+                found: segments.count().to_string(),
+            });
         }
-
+        if let Some(s) = segments.next() {
+            let mut r = base64_bit_reader(s.as_bytes());
+            T::parse_optional_sub_section(1, &mut r, &mut output)?;
+            check_state_padding(&mut r, s.len(), if maryland { 3 } else { 16 })?;
+        }
         Ok(output)
     }
+}
+
+// The GPP encoding pads to a sextet. The IAB reference libraries first
+// pad to a byte and then to a sextet. In both forms every padding bit is zero.
+fn check_state_padding<R: BitRead>(
+    r: &mut R,
+    chars: usize,
+    data_bits: usize,
+) -> Result<(), SectionDecodeError> {
+    let sextets = data_bits.div_ceil(6);
+    let byte_padded = (data_bits.div_ceil(8) * 8).div_ceil(6);
+    if chars != sextets && chars != byte_padded {
+        return Err(SectionDecodeError::InvalidFieldValue {
+            expected: format!("a {data_bits}-bit state segment"),
+            found: format!("{chars} base64url characters"),
+        });
+    }
+    for _ in data_bits..(chars * 6) {
+        if r.read_bit()? {
+            return Err(SectionDecodeError::InvalidFieldValue {
+                expected: "zero padding".into(),
+                found: "nonzero padding bit".into(),
+            });
+        }
+    }
+    Ok(())
 }
 
 /// A trait representing an operation to parse optional sub-sections for a Base64-URL encoded
@@ -371,7 +413,7 @@ where
 /// This trait is used for the new style of GPP sections introduced for US States starting with
 /// Maryland.
 pub(crate) trait OptionalSubSectionParser:
-    FromBitStream<Error = SectionDecodeError> + Sized
+    DecodableSection + FromBitStream<Error = SectionDecodeError> + Sized
 {
     fn parse_optional_sub_section<R: BitRead>(
         segment_type: u8,
