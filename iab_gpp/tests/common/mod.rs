@@ -1,3 +1,4 @@
+use crate::common::TestResult::{ExpectedError, ExpectedSections};
 use assert_json_diff::assert_json_eq;
 use iab_gpp::sections::{Section, SectionDecodeError};
 use iab_gpp::v1::GPPString;
@@ -11,7 +12,15 @@ use std::str::FromStr;
 #[derive(Deserialize)]
 pub struct TestCase {
     gpp_string: String,
-    expected_sections: Vec<Section>,
+    #[serde(flatten)]
+    expected_result: TestResult,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TestResult {
+    ExpectedSections(Vec<Section>),
+    ExpectedError(String),
 }
 
 impl TestCase {
@@ -30,13 +39,17 @@ impl TestCase {
             .into_iter()
             .collect::<Result<Vec<_>, SectionDecodeError>>();
 
-        if sections.is_err() {
-            panic!(
-                "sections decode error: {:?}",
-                sections.unwrap_err().to_string()
-            );
+        match (sections, &self.expected_result) {
+            (Ok(sections), ExpectedSections(expected_result)) => {
+                assert_json_eq!(sections, expected_result);
+            }
+            (Err(e), ExpectedError(expected)) => {
+                assert_eq!(&e.to_string(), expected);
+            }
+            (Ok(_), ExpectedError(expected)) => {
+                panic!("expected error {expected:?}, but sections decoded successfully")
+            }
+            (Err(e), ExpectedSections(_)) => panic!("unexpected sections decode error: {e}"),
         }
-
-        assert_json_eq!(sections.unwrap(), self.expected_sections);
     }
 }
