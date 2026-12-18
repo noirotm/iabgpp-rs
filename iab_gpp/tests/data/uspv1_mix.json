@@ -1,0 +1,12 @@
+{
+  "gpp_string": "DBABTA~1YN-",
+  "expected_sections": [
+    {
+      "UspV1": {
+        "lspa_covered_transaction": "NotApplicable",
+        "opt_out_notice": "Yes",
+        "opt_out_sale": "No"
+      }
+    }
+  ]
+}

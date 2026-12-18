@@ -43,18 +43,3 @@ pub struct SensitiveDataProcessing {
     pub biometric_unique_identification: Consent,
     pub precise_geolocation_data: Consent,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::sections::SectionDecodeError;
-    use std::str::FromStr;
-    use test_case::test_case;
-
-    #[test_case("" => matches SectionDecodeError::Read { .. } ; "empty string")]
-    #[test_case("123" => matches SectionDecodeError::UnknownSegmentVersion { .. } ; "decode error")]
-    #[test_case("CVVVVVVVVWA" => matches SectionDecodeError::UnknownSegmentVersion { .. } ; "unknown segment version")]
-    fn error(s: &str) -> SectionDecodeError {
-        UsVa::from_str(s).unwrap_err()
-    }
-}

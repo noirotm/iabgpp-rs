@@ -1,0 +1,4 @@
+{
+  "gpp_string": "DBABTA~1A",
+  "expected_error": "invalid character 'A' in uspv1 string \"1A\""
+}

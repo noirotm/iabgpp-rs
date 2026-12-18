@@ -159,16 +159,3 @@ pub struct PublisherPurposes {
     #[gpp(fixed_bitfield(n as usize))]
     pub custom_purpose_implied_consents: IdSet,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::str::FromStr;
-    use test_case::test_case;
-
-    #[test_case("BPX" => matches SectionDecodeError::Read { .. } ; "decode error")]
-    #[test_case("" => matches SectionDecodeError::Read { .. } ; "empty string")]
-    fn error(s: &str) -> SectionDecodeError {
-        TcfCaV1::from_str(s).unwrap_err()
-    }
-}

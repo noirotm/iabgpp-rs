@@ -45,17 +45,3 @@ pub struct SensitiveDataProcessing {
     pub biometric_unique_identification: Consent,
     pub precise_geolocation_data: Consent,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::sections::SectionDecodeError;
-    use std::str::FromStr;
-    use test_case::test_case;
-
-    #[test_case("bBAA.AAAA" => matches SectionDecodeError::InvalidFieldValue { .. } ; "invalid mspa covered transaction")]
-    #[test_case("bBAA" => matches SectionDecodeError::UnexpectedEndOfString(_) ; "missing core")]
-    fn error(s: &str) -> SectionDecodeError {
-        UsRi::from_str(s).unwrap_err()
-    }
-}

@@ -1,0 +1,4 @@
+{
+  "gpp_string": "DBABLA~123",
+  "expected_error": "invalid segment version (53)"
+}

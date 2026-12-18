@@ -56,19 +56,3 @@ pub struct KnownChildSensitiveDataConsents {
     pub sell_personal_information: Consent,
     pub share_personal_information: Consent,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::sections::SectionDecodeError;
-    use std::str::FromStr;
-    use test_case::test_case;
-
-    #[test_case("" => matches SectionDecodeError::Read { .. } ; "empty string")]
-    #[test_case("123" => matches SectionDecodeError::UnknownSegmentVersion { .. } ; "decode error")]
-    #[test_case("CVVVVVVVVWA.YA" => matches SectionDecodeError::UnknownSegmentVersion { .. } ; "unknown segment version")]
-    #[test_case("BVVVVVVVVWA.AA" => matches SectionDecodeError::UnknownSegmentType { .. } ; "unknown segment type")]
-    fn error(s: &str) -> SectionDecodeError {
-        UsCa::from_str(s).unwrap_err()
-    }
-}

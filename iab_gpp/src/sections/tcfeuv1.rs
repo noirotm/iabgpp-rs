@@ -48,17 +48,3 @@ fn parse_vendor_consents<R: BitRead + ?Sized>(mut r: &mut R) -> Result<IdSet, Se
         r.read_fixed_bitfield(max_vendor_id as usize)?
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::str::FromStr;
-    use test_case::test_case;
-
-    #[test_case("BO5a1L7O5a1L7AAABBENC2-AAAAtH" => matches SectionDecodeError::Read { .. } ; "missing data")]
-    #[test_case("" => matches SectionDecodeError::Read { .. } ; "empty string")]
-    #[test_case("DOEFEAyOEFEAyAHABDENAI4AAAB9vABAASA" => matches SectionDecodeError::UnknownSegmentVersion { segment_version: 3 } ; "unknown segment version")]
-    fn error(s: &str) -> SectionDecodeError {
-        TcfEuV1::from_str(s).unwrap_err()
-    }
-}

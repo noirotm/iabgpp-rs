@@ -1,0 +1,4 @@
+{
+  "gpp_string": "DBABCYA~aBAA",
+  "expected_error": "unexpected end of string in aBAA"
+}

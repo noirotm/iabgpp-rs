@@ -1,0 +1,4 @@
+{
+  "gpp_string": "DBABCYA~aBAA.AAAA",
+  "expected_error": "invalid field value (expected 1 or 2, found 0)"
+}
