@@ -316,20 +316,33 @@ pub(crate) trait SegmentedStrWithHeader<T> {
 
 impl<T> SegmentedStrWithHeader<T> for str
 where
-    T: OptionalSubSectionParser,
+    T: OptionalSubSectionParser + DecodableSection,
 {
     fn parse_segmented_str(&self) -> Result<T, SectionDecodeError> {
-        let mut sections_iter = self.split('.');
+        let mut sections_iter = self.split('.').peekable();
 
-        // first comes the header
-        let header = sections_iter
-            .next()
+        let first = sections_iter
+            .peek()
             .ok_or_else(|| SectionDecodeError::UnexpectedEndOfString(self.to_string()))?;
 
-        let mut r = base64_bit_reader(header.as_bytes());
-        let _section_id = r.read_unsigned::<6, u8>()?; // not used at the time, as we don't have a reference to our own ID
-        let _version = r.read_unsigned::<6, u8>()?; // not used at the time, will be improved to handle multiple versions
-        let sub_sections = r.read_fibonacci_range::<u8>()?;
+        // Some encoders (e.g. the Java library) emit a header containing the section ID,
+        // the section version and the list of sub-section IDs, followed by the core segment.
+        // Others (e.g. the JavaScript library) omit the header and start directly with the
+        // core segment, in which case sub-sections are identified by their position.
+        // The two are told apart by the first 6 bits: the section ID for a header,
+        // the version for a core segment.
+        let first_6_bits = base64_bit_reader(first.as_bytes()).read_unsigned::<6, u8>()?;
+
+        let sub_sections = if first_6_bits == T::ID as u8 {
+            let header = sections_iter.next().unwrap_or_default();
+            let mut r = base64_bit_reader(header.as_bytes());
+            let _section_id = r.read_unsigned::<6, u8>()?;
+            let _version = r.read_unsigned::<6, u8>()?; // not used at the time, will be improved to handle multiple versions
+            r.read_fibonacci_range::<u8>()?
+        } else {
+            // no header: optional sub-sections are numbered from 1 in order of appearance
+            (1..=u8::MAX).collect()
+        };
 
         // first mandatory section is the core segment
         let core = sections_iter

@@ -1,0 +1,31 @@
+{
+  "gpp_string": "DBABUYA~BQBA.AAA",
+  "expected_sections": [
+    {
+      "UsIn": {
+        "core": {
+          "mspa_version": 1,
+          "mspa_covered_transaction": true,
+          "mspa_mode": "NotApplicable",
+          "processing_notice": "NotApplicable",
+          "sale_opt_out_notice": "NotApplicable",
+          "targeted_advertising_opt_out_notice": "NotApplicable",
+          "sale_opt_out": "OptedOut",
+          "targeted_advertising_opt_out": "NotApplicable",
+          "additional_data_processing_consent": "NotApplicable",
+          "known_child_sensitive_data_consents": "NotApplicable"
+        },
+        "sensitive_data_consents": {
+          "racial_or_ethnic_origin": "NotApplicable",
+          "religious_beliefs": "NotApplicable",
+          "citizenship_or_immigration_status": "NotApplicable",
+          "genetic_unique_identification": "NotApplicable",
+          "biometric_unique_identification": "NotApplicable",
+          "precise_geolocation_data": "NotApplicable",
+          "health_data": "NotApplicable",
+          "sexual_orientation": "NotApplicable"
+        }
+      }
+    }
+  ]
+}
