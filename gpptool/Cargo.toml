@@ -4,7 +4,6 @@ version = "0.1.0"
 edition = "2024"
 authors = ["Marc Noirot <marc.noirot@gmail.com>"]
 description = "IAB GPP Consent String implementation"
-homepage = "https://github.com/noirotm/iabgpp-rs"
 repository = "https://github.com/noirotm/iabgpp-rs"
 license = "Apache-2.0"
 keywords = ["tcf", "iab", "gpp", "decode"]
