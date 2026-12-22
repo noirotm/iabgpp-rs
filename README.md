@@ -7,8 +7,6 @@
 Rust implementation of the IAB Global Privacy Platform (GPP)
 [consent string specification](https://github.com/InteractiveAdvertisingBureau/Global-Privacy-Platform/blob/main/Core/Consent%20String%20Specification.md).
 
-⚠️ This is work in progress.
-
 ## Features
 
 - Eager or lazy decoding of GPP sections
@@ -21,7 +19,7 @@ Cargo.toml:
 
 ```toml
 [dependencies]
-iab-gpp = "0.1"
+iab-gpp = "0.2"
 ```
 
 main.rs:
@@ -68,31 +66,30 @@ Legend:
 | Canadian TCF v1 (deprecated) |    ✅    |    ❌    |
 | Canadian TCF v1.1            |    ✅    |    ❌    |
 | US - National v1             |    ✅    |    ❌    |
-| US - National v2             |   🧪    |    ❌    |
+| US - National v2             |    ✅    |    ❌    |
 | US - California              |    ✅    |    ❌    |
 | US - Virginia                |    ✅    |    ❌    |
 | US - Colorado                |    ✅    |    ❌    |
 | US - Utah                    |    ✅    |    ❌    |
 | US - Connecticut             |    ✅    |    ❌    |
-| US - Florida                 |   🧪    |    ❌    |
-| US - Montana                 |   🧪    |    ❌    |
-| US - Oregon                  |   🧪    |    ❌    |
-| US - Texas                   |   🧪    |    ❌    |
-| US - Delaware                |   🧪    |    ❌    |
-| US - Iowa                    |   🧪    |    ❌    |
-| US - Nebraska                |   🧪    |    ❌    |
-| US - New Hampshire           |   🧪    |    ❌    |
-| US - New Jersey              |   🧪    |    ❌    |
-| US - Tennessee               |   🧪    |    ❌    |
-| US - Minnesota               |   🧪    |    ❌    |
-| US - Maryland                |   🧪    |    ❌    |
-| US - Indiana                 |   🧪    |    ❌    |
-| US - Kentucky                |   🧪    |    ❌    |
-| US - Rhode Island            |   🧪    |    ❌    |
+| US - Florida                 |    ✅    |    ❌    |
+| US - Montana                 |    ✅    |    ❌    |
+| US - Oregon                  |    ✅    |    ❌    |
+| US - Texas                   |    ✅    |    ❌    |
+| US - Delaware                |    ✅    |    ❌    |
+| US - Iowa                    |    ✅    |    ❌    |
+| US - Nebraska                |    ✅    |    ❌    |
+| US - New Hampshire           |    ✅    |    ❌    |
+| US - New Jersey              |    ✅    |    ❌    |
+| US - Tennessee               |    ✅    |    ❌    |
+| US - Minnesota               |    ✅    |    ❌    |
+| US - Maryland                |    ✅    |    ❌    |
+| US - Indiana                 |    ✅    |    ❌    |
+| US - Kentucky                |    ✅    |    ❌    |
+| US - Rhode Island            |    ✅    |    ❌    |
 
 ## Development status
 
 The current plan:
 
-- complete reader implementation for version 0.1
-- read + write support in version 0.2
+- write support in a future version

@@ -15,7 +15,7 @@ Cargo.toml:
 
 ```toml
 [dependencies]
-iab-gpp = "0.1"
+iab-gpp = "0.2"
 ```
 
 main.rs:
