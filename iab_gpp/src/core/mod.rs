@@ -35,6 +35,12 @@ pub trait DataRead {
 
     fn read_optimized_integer_range(&mut self) -> io::Result<BTreeSet<u16>>;
 
+    /// Reads the publisher restrictions of a TCF EU v2 string: a 12-bit number of entries,
+    /// each being a 6-bit key, a 2-bit type, and a fixed-integer range of IDs.
+    ///
+    /// The GPP specification describes the IDs of its `ArrayOfRanges` type as an
+    /// `OptimizedIntRange`, but the TCF specification and the reference implementations
+    /// use a bare range, without the max ID and Boolean.
     fn read_array_of_ranges(&mut self) -> io::Result<Vec<Range>>;
 }
 
@@ -112,7 +118,7 @@ where
                 // todo : impl FromBitStream for Range
                 key: self.read_unsigned::<6, u8>()?,
                 range_type: self.read_unsigned::<2, u8>()?,
-                ids: self.read_optimized_integer_range()?,
+                ids: self.read_integer_range()?.into_iter().collect(),
             })
         })
         .take(n)
@@ -453,14 +459,14 @@ mod tests {
     }
 
     #[test_case("000000000000" => Vec::<Range>::new() ; "empty")]
-    #[test_case("000000000001 000011 01 0000000000000101 0 10101" => vec![
+    #[test_case("000000000001 000011 01 000000000011 0 0000000000000001 0 0000000000000011 0 0000000000000101" => vec![
         Range {
             key: 3,
             range_type: 1,
             ids: BTreeSet::from_iter([1, 3, 5]),
         },
     ] ; "1 element")]
-    #[test_case("000000000010 000011 01 0000000000000101 0 10101 000010 10 0000000000000000 1 000000000010 0 0000000000000011 1 0000000000000101 0000000000001000" => vec![
+    #[test_case("000000000010 000011 01 000000000011 0 0000000000000001 0 0000000000000011 0 0000000000000101 000010 10 000000000010 0 0000000000000011 1 0000000000000101 0000000000001000" => vec![
         Range {
             key: 3,
             range_type: 1,

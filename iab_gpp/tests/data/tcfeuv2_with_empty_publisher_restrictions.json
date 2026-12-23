@@ -1,0 +1,48 @@
+{
+  "gpp_string": "DBABMA~COuQACgOuQACgM-AAAENAPCAAAAAAAAAAAAAAAAAAABgoAAQAAHAAA",
+  "expected_sections": [
+    {
+      "TcfEuV2": {
+        "allowed_vendors": null,
+        "core": {
+          "cmp_id": 830,
+          "cmp_version": 0,
+          "consent_language": "EN",
+          "consent_screen": 0,
+          "created": 1580833193,
+          "is_service_specific": false,
+          "last_updated": 1580833193,
+          "policy_version": 2,
+          "publisher_country_code": "AA",
+          "publisher_restrictions": [
+            {
+              "purpose_id": 1,
+              "restriction_type": "RequireConsent",
+              "restricted_vendor_ids": []
+            },
+            {
+              "purpose_id": 2,
+              "restriction_type": "NotAllowed",
+              "restricted_vendor_ids": []
+            },
+            {
+              "purpose_id": 3,
+              "restriction_type": "RequireLegitimateInterest",
+              "restricted_vendor_ids": []
+            }
+          ],
+          "purpose_consents": [],
+          "purpose_legitimate_interests": [],
+          "purpose_one_treatment": false,
+          "special_feature_optins": [],
+          "use_non_standard_stacks": false,
+          "vendor_consents": [],
+          "vendor_legitimate_interests": [],
+          "vendor_list_version": 15
+        },
+        "disclosed_vendors": null,
+        "publisher_purposes": null
+      }
+    }
+  ]
+}

@@ -1,3 +1,11 @@
+## Unreleased
+
+Bug fixes:
+
+- Fix decoding of TCF EU v2 publisher restrictions, which returned wrong vendor IDs without
+  reporting an error; vendor IDs are now read as bare ranges, as defined by the TCF
+  specification and encoded by the reference implementations
+
 ## v0.2.0 - (2026-12-22)
 
 Breaking changes:
